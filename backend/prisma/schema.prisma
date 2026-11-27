@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String  @id @default(uuid())
+  name         String
+  email        String  @unique
+  passwordHash String
+  nim          String? @unique // nomor induk mahasiswa, opsional
+  phone        String?
+  avatarUrl    String?
+  isActive     Boolean @default(true)
+  divisionId   String?
+  division     Division? @relation(fields: [divisionId], references: [id])
+
+  userRoles           UserRole[]
+  posts               Post[]         @relation("PostAuthor")
+  evaluationsReceived Evaluation[]   @relation("EvaluationMember")
+  evaluationsGiven    Evaluation[]   @relation("EvaluationEvaluator")
+  refreshTokens       RefreshToken[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Role {
+  id          String  @id @default(uuid())
+  name        String  @unique // e.g. super_admin, admin, hr, content_creator, member
+  description String?
+
+  rolePermissions RolePermission[]
+  userRoles       UserRole[]
+}
+
+model Permission {
+  id          String  @id @default(uuid())
+  name        String  @unique // e.g. post:create, post:delete, evaluation:create, evaluation:view_all, user:manage, role:manage
+  description String?
+
+  rolePermissions RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id])
+  role   Role @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+}
+
+model Division {
+  id          String  @id @default(uuid())
+  name        String  @unique // e.g. HR, Media, Event, Eksternal
+  description String?
+  users       User[]
+}
+
+enum PostType {
+  EVENT
+  ARTICLE
+  IMAGE
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Post {
+  id          String     @id @default(uuid())
+  authorId    String
+  author      User       @relation("PostAuthor", fields: [authorId], references: [id])
+  type        PostType
+  title       String
+  slug        String     @unique
+  content     String     @db.Text
+  status      PostStatus @default(DRAFT)
+  publishedAt DateTime?
+
+  media PostMedia[]
+  event Event?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PostMedia {
+  id     String @id @default(uuid())
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  url    String
+  type   String // image | video | document
+  order  Int    @default(0)
+}
+
+model Event {
+  id        String    @id @default(uuid())
+  postId    String    @unique
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  startDate DateTime
+  endDate   DateTime?
+  location  String?
+  // status "current"/"upcoming"/"past" dihitung on-the-fly dari startDate/endDate, tidak disimpan
+}
+
+enum EvaluationStatus {
+  DRAFT
+  SUBMITTED
+}
+
+model Evaluation {
+  id          String           @id @default(uuid())
+  memberId    String
+  member      User             @relation("EvaluationMember", fields: [memberId], references: [id])
+  evaluatorId String
+  evaluator   User             @relation("EvaluationEvaluator", fields: [evaluatorId], references: [id])
+  period      String // e.g. "2026-Semester-1"
+  score       Int?
+  notes       String?          @db.Text
+  status      EvaluationStatus @default(DRAFT)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  tokenHash String
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
