@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { resolveMediaUrl } from "@/lib/utils";
 
 interface MediaLike {
   id: string;
@@ -27,7 +28,7 @@ export function MediaGallery({
           className="group relative aspect-[4/3] w-full overflow-hidden rounded-lg"
         >
           <Image
-            src={item.url}
+            src={resolveMediaUrl(item.url)}
             alt={`${altPrefix} ${index + 1}`}
             fill
             sizes="(min-width: 640px) 33vw, 50vw"

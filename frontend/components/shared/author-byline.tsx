@@ -4,6 +4,7 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar";
+import { resolveMediaUrl } from "@/lib/utils";
 
 function initials(name: string) {
   return name
@@ -33,7 +34,7 @@ export function AuthorByline({
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border bg-neutral-light/60 px-4 py-3">
       <Avatar className="h-10 w-10">
-        {avatarUrl ? <AvatarImage src={avatarUrl} alt={name} /> : null}
+        {avatarUrl ? <AvatarImage src={resolveMediaUrl(avatarUrl)} alt={name} /> : null}
         <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary">
           {initials(name) || <User className="h-4 w-4" />}
         </AvatarFallback>
