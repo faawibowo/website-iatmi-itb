@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { CoverPlaceholder } from "@/components/shared/cover-placeholder";
 import type { PostType } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, resolveMediaUrl } from "@/lib/utils";
 
 interface MediaLike {
   url: string;
@@ -39,7 +39,7 @@ export function PostCover({
   return (
     <div className={cn("relative overflow-hidden", className)}>
       <Image
-        src={url}
+        src={resolveMediaUrl(url)}
         alt={alt}
         fill
         sizes={sizes}
